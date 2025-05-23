@@ -18,6 +18,10 @@ fn get_folder_for_extension(extension: &str) -> &str {
 }
 
 fn main() -> Result<(), Box<dyn std::error::Error>> {
+    // 1. Initialize counters
+    let mut files_moved_count = 0u32;
+    let mut files_failed_count = 0u32;
+
     let args: Vec<String> = env::args().collect();
 
     let target_dir_path_str;
@@ -49,6 +53,7 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
             Ok(entry) => entry,
             Err(e) => {
                 eprintln!("Warning: Failed to read directory entry: {}", e);
+                // files_failed_count++; // Not directly a file move failure
                 continue; 
             }
         };
@@ -63,6 +68,7 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
                     entry_path.display(),
                     e
                 );
+                // files_failed_count++; // Not directly a file move failure for this specific file
                 continue; 
             }
         };
@@ -78,6 +84,7 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
                     "Warning: Could not get file name for '{}', skipping.",
                     entry_path.display()
                 );
+                files_failed_count += 1; // Considered a failure for this file processing
                 continue;
             }
         };
@@ -89,6 +96,7 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
                     "Warning: File name component of path '{}' is not valid UTF-8, skipping.",
                     entry_path.display()
                 );
+                files_failed_count += 1; // Considered a failure for this file processing
                 continue;
             }
         };
@@ -103,7 +111,6 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
         let category_folder_path = target_path.join(folder_name_str);
         let destination_path = category_folder_path.join(file_name_str);
 
-        // Create category folder if it doesn't exist
         if !category_folder_path.exists() {
             match fs::create_dir_all(&category_folder_path) {
                 Ok(_) => {
@@ -116,12 +123,13 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
                         e,
                         entry_path.display()
                     );
-                    continue; // Skip this file if folder creation fails
+                    // 2. Increment files_failed_count if create_dir_all fails
+                    files_failed_count += 1;
+                    continue; 
                 }
             }
         }
 
-        // Move the file
         match fs::rename(&entry_path, &destination_path) {
             Ok(_) => {
                 println!(
@@ -129,6 +137,8 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
                     entry_path.display(),
                     destination_path.display()
                 );
+                // 3. Increment files_moved_count on successful rename
+                files_moved_count += 1;
             }
             Err(e) => {
                 eprintln!(
@@ -137,9 +147,18 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
                     destination_path.display(),
                     e
                 );
+                // 4. Increment files_failed_count if rename fails
+                files_failed_count += 1;
             }
         }
     }
+    
+    println!("--------------------");
+    println!("File Organization Summary");
+    println!("--------------------");
+    println!("Successfully moved: {} files", files_moved_count);
+    println!("Failed to move:    {} files", files_failed_count);
+    println!("--------------------");
 
     Ok(())
 }

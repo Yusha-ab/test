@@ -32,6 +32,8 @@ To organize files in the current directory:
 The script will create subfolders like 'Audio', 'Video', 'Documents', etc., within the target directory and move files into them.
 Files with unrecognized extensions or no extensions will be moved to a folder named 'Other'.
 
+After processing, the script will display a summary of how many files were successfully moved and how many failed.
+
 ## File Types
 
 The script categorizes files into the following main types:
